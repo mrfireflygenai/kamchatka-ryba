@@ -291,6 +291,7 @@
     min-height: 44px; border-radius: 999px; border: 0.5px solid var(--line);
     background: var(--bg); color: var(--ink); font-size: 12px; font-weight: 600; cursor: pointer; padding: 6px; font-family: inherit;
   }
+  .seg.err button { border-color: var(--accent); }
   .seg button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 
   .dir-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 11px; }
@@ -520,12 +521,12 @@
       <div class="breakdown" id="totalBreakdown"></div>
       <div class="total-line"><span>Итого наличными</span><span id="modalTotal">0 ₽</span></div>
 
-      <div class="seg">
-        <button type="button" id="modeDelivery" class="active">Доставка (+200 ₽)</button>
+      <div class="seg" id="modeSeg">
+        <button type="button" id="modeDelivery">Доставка (+200 ₽)</button>
         <button type="button" id="modePickup">Самовывоз (0 ₽)</button>
       </div>
 
-      <div class="field">
+      <div class="field" id="dirField">
         <label id="dirLabel">Направление доставки</label>
         <div class="dir-pills" id="dirPills"></div>
       </div>
@@ -659,7 +660,7 @@ const state = {
   cat: initialCat,
   q: "",
   cart: {},
-  mode: "delivery",
+  mode: null, // способ получения не выбран, пока клиент сам не нажмёт «Доставка» или «Самовывоз»
   direction: DELIVERY_DIRS[0],
   pickupPoint: PICKUP_POINTS[0],
   view: "grid",
@@ -1007,7 +1008,7 @@ function calcTotals() {
 }
 
 function updateCartBar() {
-  const { grandTotal, count } = calcTotals();
+  const { grandTotal, itemsSum, count } = calcTotals();
   const btn = document.getElementById("openCartBtn");
   if (!count) {
     btn.disabled = true;
@@ -1016,7 +1017,7 @@ function updateCartBar() {
   } else {
     btn.disabled = false;
     document.getElementById("cartSummaryText").textContent = `Оформить · ${count} поз.`;
-    document.getElementById("cartTotalText").textContent = fmtRub(grandTotal);
+    document.getElementById("cartTotalText").textContent = fmtRub(state.mode ? grandTotal : itemsSum);
   }
 }
 
@@ -1035,7 +1036,7 @@ function buildOrderText() {
   lines.push(`Итого наличными: ${fmtRub(t.grandTotal)}`);
   if (state.mode === "delivery") {
     lines.push(`Способ: доставка (${state.direction})`);
-  } else {
+  } else if (state.mode === "pickup") {
     lines.push(`Способ: самовывоз (${state.pickupPoint})`);
   }
   const name = document.getElementById("custName").value.trim();
@@ -1109,8 +1110,10 @@ function renderModal() {
   }
   if (state.mode === "delivery") {
     bdHtml += `<div><span>Доставка (${escHtml(state.direction)})</span><span>+${fmtRub(t.deliveryFee)}</span></div>`;
-  } else {
+  } else if (state.mode === "pickup") {
     bdHtml += `<div><span>Самовывоз (${escHtml(state.pickupPoint)})</span><span>0 ₽</span></div>`;
+  } else {
+    bdHtml += `<div><span>Доставка или самовывоз</span><span>выберите ниже</span></div>`;
   }
   bd.innerHTML = bdHtml;
   document.getElementById("modalTotal").textContent = fmtRub(t.grandTotal);
@@ -1127,6 +1130,8 @@ function renderModal() {
   document.getElementById("modeDelivery").classList.toggle("active", state.mode === "delivery");
   document.getElementById("modePickup").classList.toggle("active", state.mode === "pickup");
   document.getElementById("addrField").style.display = state.mode === "delivery" ? "block" : "none";
+  document.getElementById("dirField").style.display = state.mode ? "block" : "none";
+  document.getElementById("modeSeg").classList.remove("err");
   renderDirPills();
 
   const hint = document.getElementById("submitModeHint");
@@ -1155,6 +1160,7 @@ function validateOrderForm() {
   const phoneDigits = phone.replace(/\D/g, "");
   const addr = addrEl.value.trim();
   const errs = [];
+  if (!state.mode) { document.getElementById("modeSeg").classList.add("err"); errs.push("выберите способ получения: доставка или самовывоз"); }
   if (name.length < 2) { nameEl.classList.add("err"); errs.push("укажите имя (минимум 2 буквы)"); }
   if (phoneDigits.length < 11) { phoneEl.classList.add("err"); errs.push("укажите полный телефон: 10 цифр после +7"); }
   if (state.mode === "delivery" && addr.length < 4) { addrEl.classList.add("err"); errs.push("укажите город/посёлок и точный адрес"); }

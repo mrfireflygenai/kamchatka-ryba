@@ -152,8 +152,11 @@
   }
   .v-btn svg { width: 16px; height: 16px; stroke-width: 1.7; }
   .v-btn.active { background: #fff; color: var(--ink); box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
-  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tabs .tab {
+    flex: initial; min-width: 0; min-height: 40px; padding: 4px 6px; border-radius: 16px;
+    font-size: 11.5px; line-height: 1.2; text-align: center; display: flex; align-items: center; justify-content: center;
+  }
   .tab {
     flex: 0 0 auto; min-height: 34px; border-radius: 999px;
     border: 0.5px solid var(--line); background: var(--surface); color: var(--muted);

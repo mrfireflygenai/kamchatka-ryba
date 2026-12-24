@@ -531,7 +531,7 @@
       </div>
 
       <div class="field"><label for="custName">Ваше имя *</label><input id="custName" type="text" placeholder="Например, Марина" autocomplete="name"></div>
-      <div class="field"><label for="custPhone">Телефон для связи *</label><div class="phone-wrap"><input id="custPhone" type="tel" inputmode="tel" placeholder="+7 918 000-00-00" autocomplete="tel" value="+7 " maxlength="16"><div class="phone-ghost" id="phoneGhost" aria-hidden="true"><span class="typed"></span><span class="rest"></span></div></div></div>
+      <div class="field"><label for="custPhone">Телефон для связи *</label><div class="phone-wrap"><input id="custPhone" type="tel" inputmode="tel" autocomplete="off" value="+7 " maxlength="16"><div class="phone-ghost" id="phoneGhost" aria-hidden="true"><span class="typed"></span><span class="rest"></span></div></div></div>
       <div class="field" id="addrField"><label for="custAddr">Город / посёлок и точный адрес *</label><input id="custAddr" type="text" placeholder="Например: Новороссийск, ул. Советов, 12, кв. 4"></div>
       <div class="field"><label for="custComment">Комментарий (вкусы, фасовка, удобное время)</label><textarea id="custComment" placeholder="Например: салаты с тунцом — Кимчи и Прованс"></textarea></div>
 
@@ -774,7 +774,6 @@ function loadCustomer() {
     if (!raw) return;
     const c = JSON.parse(raw);
     if (c.name) document.getElementById("custName").value = c.name;
-    if (c.phone && c.phone.replace(/\D/g, "").length > 1) document.getElementById("custPhone").value = c.phone;
     if (c.addr) document.getElementById("custAddr").value = c.addr;
     if (c.direction && DELIVERY_DIRS.includes(c.direction)) state.direction = c.direction;
     if (c.pickupPoint && PICKUP_POINTS.includes(c.pickupPoint)) state.pickupPoint = c.pickupPoint;
@@ -785,7 +784,6 @@ function saveCustomer() {
   try {
     localStorage.setItem(STORAGE_CUSTOMER_KEY, JSON.stringify({
       name: document.getElementById("custName").value.trim(),
-      phone: document.getElementById("custPhone").value.trim(),
       addr: document.getElementById("custAddr").value.trim(),
       direction: state.direction,
       pickupPoint: state.pickupPoint
@@ -1437,7 +1435,7 @@ document.getElementById("modePickup").addEventListener("click", () => { state.mo
 (function () {
   const ph = document.getElementById("custPhone");
   const ghost = document.getElementById("phoneGhost");
-  const MASK = "000 000-00-00";
+  const MASK = "--- --- -- --";
   let prev = ph.value;
   function digitsOf(v) {
     let d = v.replace(/\D/g, "");
@@ -1447,8 +1445,8 @@ document.getElementById("modePickup").addEventListener("click", () => { state.mo
   function fmt(d) {
     let r = d.slice(0, 3);
     if (d.length > 3) r += " " + d.slice(3, 6);
-    if (d.length > 6) r += "-" + d.slice(6, 8);
-    if (d.length > 8) r += "-" + d.slice(8, 10);
+    if (d.length > 6) r += " " + d.slice(6, 8);
+    if (d.length > 8) r += " " + d.slice(8, 10);
     return r;
   }
   function refresh(e) {

@@ -309,6 +309,13 @@
   }
   .field input:focus, .field textarea:focus { border-color: var(--navy); background: #fff; }
   .field input.err, .field textarea.err { border-color: var(--accent); background: #fff5f2; }
+  .phone-wrap { position: relative; }
+  .phone-ghost {
+    position: absolute; inset: 0; display: flex; align-items: center; padding: 9px 12px; border: 1px solid transparent;
+    font-size: 14px; font-family: inherit; font-weight: 300; pointer-events: none; white-space: pre; overflow: hidden;
+  }
+  .phone-ghost .typed { visibility: hidden; }
+  .phone-ghost .rest { color: #9aa4b0; }
   .field textarea { min-height: 54px; resize: vertical; }
   .form-error {
     display: none; background: var(--accent-soft); color: #9c2b12;
@@ -524,7 +531,7 @@
       </div>
 
       <div class="field"><label for="custName">Ваше имя *</label><input id="custName" type="text" placeholder="Например, Марина" autocomplete="name"></div>
-      <div class="field"><label for="custPhone">Телефон для связи *</label><input id="custPhone" type="tel" placeholder="+7 918 000-00-00" autocomplete="tel" value="+7 "></div>
+      <div class="field"><label for="custPhone">Телефон для связи *</label><div class="phone-wrap"><input id="custPhone" type="tel" inputmode="tel" placeholder="+7 918 000-00-00" autocomplete="tel" value="+7 " maxlength="16"><div class="phone-ghost" id="phoneGhost" aria-hidden="true"><span class="typed"></span><span class="rest"></span></div></div></div>
       <div class="field" id="addrField"><label for="custAddr">Город / посёлок и точный адрес *</label><input id="custAddr" type="text" placeholder="Например: Новороссийск, ул. Советов, 12, кв. 4"></div>
       <div class="field"><label for="custComment">Комментарий (вкусы, фасовка, удобное время)</label><textarea id="custComment" placeholder="Например: салаты с тунцом — Кимчи и Прованс"></textarea></div>
 
@@ -1151,7 +1158,7 @@ function validateOrderForm() {
   const addr = addrEl.value.trim();
   const errs = [];
   if (name.length < 2) { nameEl.classList.add("err"); errs.push("укажите имя (минимум 2 буквы)"); }
-  if (phoneDigits.length < 10) { phoneEl.classList.add("err"); errs.push("укажите полный телефон (минимум 10 цифр)"); }
+  if (phoneDigits.length < 11) { phoneEl.classList.add("err"); errs.push("укажите полный телефон: 10 цифр после +7"); }
   if (state.mode === "delivery" && addr.length < 4) { addrEl.classList.add("err"); errs.push("укажите город/посёлок и точный адрес"); }
   if (errs.length) {
     const errBox = document.getElementById("formError");
@@ -1429,8 +1436,35 @@ document.getElementById("modePickup").addEventListener("click", () => { state.mo
 
 (function () {
   const ph = document.getElementById("custPhone");
-  ph.addEventListener("focus", () => { if (!ph.value.trim()) ph.value = "+7 "; });
-  ph.addEventListener("input", () => { if (!ph.value.startsWith("+7")) { const d = ph.value.replace(/\D/g, "").replace(/^[78]/, ""); ph.value = "+7 " + d; } });
+  const ghost = document.getElementById("phoneGhost");
+  const MASK = "000 000-00-00";
+  let prev = ph.value;
+  function digitsOf(v) {
+    let d = v.replace(/\D/g, "");
+    if (v.trim().startsWith("+7") || /^[78]/.test(d)) d = d.slice(1);
+    return d.slice(0, 10);
+  }
+  function fmt(d) {
+    let r = d.slice(0, 3);
+    if (d.length > 3) r += " " + d.slice(3, 6);
+    if (d.length > 6) r += "-" + d.slice(6, 8);
+    if (d.length > 8) r += "-" + d.slice(8, 10);
+    return r;
+  }
+  function refresh(e) {
+    let d = digitsOf(ph.value);
+    // Backspace over a separator: drop the previous digit instead of re-adding the separator
+    if (e && e.inputType && e.inputType.startsWith("delete") && "+7 " + fmt(d) === prev && d.length) d = d.slice(0, -1);
+    const body = fmt(d);
+    ph.value = "+7 " + body;
+    prev = ph.value;
+    ghost.querySelector(".typed").textContent = ph.value;
+    ghost.querySelector(".rest").textContent = MASK.slice(body.length);
+  }
+  ph.addEventListener("focus", () => { if (!ph.value.trim()) refresh(); });
+  ph.addEventListener("input", refresh);
+  refresh();
+  ph._refreshMask = refresh;
 })();
 document.getElementById("submitOrderBtn").addEventListener("click", submitOrder);
 document.getElementById("copyOrderBtn").addEventListener("click", async () => {
@@ -1466,6 +1500,7 @@ document.getElementById("resetDemoBtn").addEventListener("click", () => {
 loadOrders();
 updateQueuePill();
 loadCustomer();
+document.getElementById("custPhone")._refreshMask();
 initCoverflow();
 renderTabs();
 renderCatalog();
